@@ -49,28 +49,51 @@ CHECKLY_DNS_PROJECT_NAME=acme-dns        # same, for DNS monitors
 
 ## What Gets Migrated
 
-| Uptrends monitor type | Checkly target | Status |
+Uptrends ships 18 monitor types. Each row is the authoritative mapping to the best-fit Checkly construct.
+
+### Uptrends source types → Checkly constructs
+
+| Uptrends type | Checkly target | Status | Notes |
+|---|---|---|---|
+| `Http` / `Https` | **UrlMonitor** when no custom headers / body / content assertions, else **ApiCheck** | ⏳ Stub (routes to ApiCheck) | Smart routing follow-up. URL, method, headers, body, basic auth, `LoadTimeLimit1` → `maxResponseTime`. |
+| `HttpCustom` | **ApiCheck** | ⏳ Stub | Same shape as Http; template parameters flagged in the migration report. |
+| `Certificate` | **SslMonitor** | ✅ Implemented (step 04b) | `CertificateExpirationWarningDays` → `sslConfig.alertDaysBeforeExpiry` + hard `daysUntilExpiry > N` assertion. `CertificateName`, `CertificateIssuerName`, `CertificateFingerprint` (SHA256) → matching `SslAssertionBuilder.certificate(...)` assertions. |
+| `Dns` | **DnsMonitor** | ⏳ Stub (step 04c) | `DnsQuery` → `query`, `DnsServer` → `nameServer`, `DnsExpectedResult` → `textAnswer().contains(...)`. Defaults to `recordType: 'A'`. |
+| `Transaction` | **BrowserCheck** + Playwright spec | 🚧 Planned | Uptrends transaction steps → Playwright. |
+| `MultiStepApi` | **MultiStepCheck** | 🚧 Planned | Pure API multi-step scripts map to Checkly's native MultiStepCheck (no browser). |
+| `RealBrowserCheck` | **BrowserCheck** + Playwright spec | 🚧 Planned | Screenshot script + performance budget. |
+| `FullPageCheck` | **BrowserCheck** + Playwright spec | 🚧 Planned | Full-page load with Lighthouse-style metrics. |
+| `Ping` | **IcmpMonitor** | ⏳ Planned | Host + response-time threshold map 1:1. |
+| `WebserviceHttp` / `WebserviceHttps` | **ApiCheck** | 🚧 Planned | SOAP is HTTP POST with an XML body. Carry the XML body + `Content-Type: text/xml` header through unchanged; assertions on response body (also XML) work normally. |
+| `Smtp` / `Pop3` / `Imap` | ❌ No Checkly equivalent | Documented | Checkly has no mail-protocol monitor construct. Listed in the migration report with the original Uptrends config preserved. |
+| `MsSql` / `MySql` | ❌ No Checkly equivalent | Documented | Checkly has no database query monitor construct. |
+| `Sftp` | ❌ No Checkly equivalent | Documented | Checkly has no SFTP monitor construct. |
+
+### Checkly constructs with no Uptrends equivalent
+
+| Checkly construct | Why not produced |
+|---|---|
+| `TcpMonitor` | Uptrends has no bare TCP monitor type. The Http / Https / HttpCustom types cover TCP-level connectivity for HTTP services, and database / mail types cover the ports that Uptrends monitors at the TCP layer. |
+| `TracerouteMonitor` | Uptrends has no traceroute monitor type. |
+| `GrpcMonitor` | Uptrends has no gRPC monitor type. |
+| `HeartbeatMonitor` | Uptrends has no scheduled-job heartbeat monitor type. |
+| `PlaywrightCheck` | Checkly-native multi-browser suite construct; no Uptrends source counterpart. Transaction / RealBrowserCheck / FullPageCheck all map to BrowserCheck. |
+| `AgenticCheck` | Checkly-native AI-driven monitor; no Uptrends source counterpart. |
+
+### Monitor-level fields that carry across
+
+| Uptrends | Checkly | Notes |
 |---|---|---|
-| `Certificate` | `SslMonitor` | ✅ Fully automated. `CertificateExpirationWarningDays` → `sslConfig.alertDaysBeforeExpiry` + `daysUntilExpiry > N` assertion. `CertificateName`, `CertificateIssuerName`, `CertificateFingerprint` → matching `SslAssertionBuilder.certificate(...)` assertions |
-| `Http` / `Https` | `ApiCheck` | ⏳ Stub. URL, method, headers, body, basic auth, `LoadTimeLimit1` → `maxResponseTime` |
-| `HttpCustom` | `ApiCheck` | ⏳ Stub. Same as Http; template parameters flagged in the migration report |
-| `Dns` | `DnsMonitor` | ⏳ Stub. `DnsQuery` → `query`, `DnsServer` → `nameServer`, `DnsExpectedResult` → `textAnswer().contains(...)`. Defaults to `recordType: 'A'` |
-| `Transaction` / `MultiStepApi` | `MultiStepCheck` + Playwright spec | 🚧 Not yet migrated |
-| `RealBrowserCheck` / `FullPageCheck` | `BrowserCheck` + Playwright spec | 🚧 Not yet migrated |
-| Monitor status (`IsActive`) | `activated` | ✅ Done in step 02 normalization |
-| Notification setting (`GenerateAlert`) | `muted` | ✅ Done in SSL generator; propagate to others |
-| Public checkpoints | Public locations | ⚠️ Narrow mapping table; unknown cities fall back to `us-east-1` and are flagged in the report |
-| Private checkpoints | Private locations | ⚠️ Slugified by checkpoint name; operator must pre-create matching Checkly private locations |
+| `IsActive` | `activated` | Handled by step 02 normalization. |
+| `GenerateAlert` | `muted` | Done in SSL generator; propagate to other generators as they land. |
+| Public checkpoints | Public locations | Narrow mapping table in step 02; unknown cities fall back to `us-east-1` and are flagged in the report. |
+| Private checkpoints | Private locations | Slugified by checkpoint name; operator must pre-create matching Checkly private locations. |
 
-### Not Migrated (no Checkly equivalent)
+### Runtime audit against Checkly's live construct list
 
-- `Smtp`, `Pop3`, `Imap` — Checkly has no mail protocol monitors
-- `MsSql`, `MySql` — Checkly has no database query monitors
-- `Ping` (ICMP) — recreate as `IcmpMonitor` manually
-- `Sftp` — Checkly has no SFTP monitor
-- `WebserviceHttp` / `WebserviceHttps` — SOAP-focused; closest Checkly equivalent is an `ApiCheck` with a hand-written XML body assertion
+Step 01 (`npm run export`) hits Checkly's official docs index (`/docs/llms.txt`) at startup and prints an audit line. If Checkly ships a construct that isn't in this migrator's known set (`src/shared/checkly-types-check.ts`), the exporter prints a `⚠` warning naming the new construct and pointing you here. The migration continues regardless — the audit is a passive signal, never a gate. Update `KNOWN_CHECKLY_TYPES` and `UPTRENDS_MIGRATOR_PRODUCES` in that file when you teach a new mapping.
 
-Unsupported monitors land in `exports/skipped-monitors.json` with the reason recorded for the migration report.
+Unsupported monitors (Smtp, Pop3, Imap, MsSql, MySql, Sftp) land in `exports/skipped-monitors.json` with the reason recorded for the migration report.
 
 ## Pipeline
 
