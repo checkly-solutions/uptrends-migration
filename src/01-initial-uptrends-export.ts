@@ -20,6 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { UptrendsClient, UptrendsAPIError } from './shared/uptrends-client.ts';
 import { getExportsDir } from './shared/output-config.ts';
+import { auditChecklyTypes, logAuditResult } from './shared/checkly-types-check.ts';
 import type { UptrendsMonitor, MonitorExportFile } from './shared/types.ts';
 
 interface ExportSummary {
@@ -55,6 +56,11 @@ async function main(): Promise<void> {
   console.log('Uptrends Export');
   console.log('='.repeat(60));
   console.log(`Output: ${exportsDir}`);
+
+  // Passive audit against Checkly's live construct list. Warns if Checkly
+  // ships a construct this migrator does not know about. Never fatal.
+  const audit = await auditChecklyTypes();
+  logAuditResult(audit);
 
   // Monitors: either everything, or a filtered subset by MonitorGuid and/or group.
   console.log('\nFetching monitors...');
