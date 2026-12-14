@@ -1,0 +1,37 @@
+{
+  "name": "uptrends-migration",
+  "version": "0.1.0",
+  "description": "Export Uptrends monitors and convert them to deploy-ready Checkly CLI TypeScript constructs",
+  "type": "module",
+  "main": "src/01-initial-uptrends-export.ts",
+  "scripts": {
+    "export": "node --import jiti/register src/01-initial-uptrends-export.ts",
+    "convert:api": "node --import jiti/register src/02-convert-uptrends-api-to-json.ts",
+    "filter-transaction": "node --import jiti/register src/03-filter-transaction-from-api-json.ts",
+    "generate:http": "node --import jiti/register src/04-generate-api-check-constructs-from-json.ts",
+    "generate:ssl": "node --import jiti/register src/04b-generate-ssl-monitor-constructs.ts",
+    "generate:dns": "node --import jiti/register src/04c-generate-dns-monitor-constructs.ts",
+    "migrate:api": "npm run convert:api && npm run generate:http && npm run generate:ssl && npm run generate:dns",
+    "migrate:all": "npm run export && npm run filter-transaction && npm run migrate:api",
+    "test:tool": "CHECKLY_ACCOUNT_NAME=tool-tests node --import jiti/register --test \"tool-tests/**/*.test.ts\""
+  },
+  "keywords": [
+    "uptrends",
+    "checkly",
+    "synthetics",
+    "migration"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "checkly": "^8.15.0",
+    "jiti": "^2.6.1",
+    "typescript": "^5.9.3"
+  }
+}
