@@ -34,8 +34,9 @@ const UPTRENDS_MIGRATOR_PRODUCES: ReadonlySet<string> = new Set([
   'SslMonitor', // Certificate (step 04b)
   'UrlMonitor', // Http/Https (bare GET, no headers/body/auth/match patterns)
   'ApiCheck',   // Http/Https/HttpCustom (everything else)
-  'DnsMonitor', // Dns (step 04c)
-  // Planned (stubs today): MultiStepCheck, BrowserCheck, IcmpMonitor
+  'DnsMonitor',  // Dns (step 04c)
+  'IcmpMonitor', // Ping (step 04d)
+  // Planned (stubs today): MultiStepCheck, BrowserCheck
 ]);
 
 export interface CheckTypeAuditResult {

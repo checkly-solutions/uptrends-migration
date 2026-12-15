@@ -20,6 +20,7 @@ export type SupportedMonitorType =
   | 'HttpCustom'
   | 'Certificate'
   | 'Dns'
+  | 'Ping'
   | 'Transaction'
   | 'MultiStepApi'
   | 'RealBrowserCheck'
@@ -69,6 +70,10 @@ export interface UptrendsMonitor {
   DnsTestValue?: string | null;
   DnsExpectedResult?: string | null;
   DnsLookupType?: string | null;
+
+  // Ping / TCP-style target fields (Uptrends uses NetworkAddress here, but
+  // some tenant payloads duplicate the value into Url; both are checked).
+  NetworkAddress?: string | null;
 
   // Thresholds
   LoadTimeLimit1?: number | null;

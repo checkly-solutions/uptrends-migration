@@ -27,6 +27,7 @@ npm run filter-transaction    # 03  partition single-request / transaction / bro
 npm run generate:http         # 04  HTTP → UrlMonitor (bare GET) or ApiCheck ✅
 npm run generate:ssl          # 04b Certificate → SslMonitor ✅
 npm run generate:dns          # 04c Dns → DnsMonitor ✅
+npm run generate:icmp         # 04d Ping → IcmpMonitor ✅
 ```
 
 ## Conventions that bite if missed
