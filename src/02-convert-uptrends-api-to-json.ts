@@ -32,6 +32,8 @@ const SUPPORTED_TYPES: Record<string, SupportedMonitorType> = {
   Certificate: 'Certificate',
   Dns: 'Dns',
   Ping: 'Ping',
+  WebserviceHttp: 'WebserviceHttp',
+  WebserviceHttps: 'WebserviceHttps',
   Transaction: 'Transaction',
   MultiStepApi: 'MultiStepApi',
   RealBrowserCheck: 'RealBrowserCheck',
