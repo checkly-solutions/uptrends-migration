@@ -2,7 +2,7 @@
 
 Automated migration of Uptrends synthetic monitors (Certificate, DNS, HTTP, HTTPS, HttpCustom, Transaction, MultiStepApi, RealBrowserCheck) into deployment-ready Checkly CLI TypeScript constructs. Modeled on the Datadog → Checkly migrator.
 
-> **Status:** `0.1` complete. Every supported Uptrends monitor type (HTTP, HTTPS, HttpCustom, Certificate, DNS, Ping, WebserviceHttp/Https, MultiStepApi, Transaction, RealBrowserCheck, FullPageCheck) has a generator. Transaction remains an operator-review scaffold because Uptrends' transaction DSL doesn't round-trip to Playwright. See [Roadmap](#roadmap) for remaining infrastructure work (alert channels, migration report, tool tests).
+> **Status:** `0.1` complete. Every supported Uptrends monitor type (HTTP, HTTPS, HttpCustom, Certificate, DNS, Ping, WebserviceHttp/Https, MultiStepApi, Transaction, RealBrowserCheck, FullPageCheck) has a generator, plus alert channels, migration report, and a tool-test suite. Transaction remains an operator-review scaffold because Uptrends' transaction DSL doesn't round-trip to Playwright.
 
 ## Quick Start
 
@@ -109,6 +109,7 @@ Unsupported monitors (Smtp, Pop3, Imap, MsSql, MySql, Sftp) land in `exports/ski
 04f multistep       normalized MultiStepApi monitors → __checks__/multistep/{public,private}/*.check.ts + spec.ts  ✅
 04g transaction     normalized Transaction monitors → __checks__/browser/{public,private}/*.check.ts + spec.ts  ⚠️ scaffold
 04h realbrowser     normalized RealBrowserCheck / FullPageCheck monitors → __checks__/browser/{public,private}/*.check.ts + spec.ts  ✅
+09  alerts          operators + operator-groups + integrations → default_resources/alertChannels.ts + alert-channel-mapping.json  ✅
 10  report          normalized + skipped monitors → migration-report.md + .json + migration-mapping.csv  ✅
 ```
 
@@ -129,6 +130,7 @@ src/
 ├── 04f-generate-multistep-check-constructs-from-json.ts       # fully implemented
 ├── 04g-generate-transaction-browser-check-constructs-from-json.ts  # scaffold
 ├── 04h-generate-real-browser-check-constructs-from-json.ts         # fully implemented
+├── 09-generate-alert-channels.ts                                    # fully implemented
 ├── 10-generate-migration-report.ts                                  # fully implemented
 └── shared/
     ├── types.ts            # UptrendsMonitor + NormalizedMonitor shapes
@@ -146,7 +148,8 @@ tool-tests/                                                          # node:test
 
 ## Roadmap
 
-1. **Alert channel + operator mapping** — Uptrends operators → Checkly alert channels
+- **Per-monitor channel wiring in the generators** — step 09 writes `alert-channel-mapping.json` with per-monitor channel subscriptions, but the generators don't yet thread that per-check list into each `.check.ts`. Today `withAlertChannels: true` (standalone-project mode) subscribes every check to the full `alertChannels` array; refining it per-monitor is a follow-up.
+- **End-to-end validation** against a real Uptrends account across every monitor type.
 
 ## Related
 
