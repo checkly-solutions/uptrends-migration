@@ -2,7 +2,7 @@
 
 Automated migration of Uptrends synthetic monitors (Certificate, DNS, HTTP, HTTPS, HttpCustom, Transaction, MultiStepApi, RealBrowserCheck) into deployment-ready Checkly CLI TypeScript constructs. Modeled on the Datadog → Checkly migrator.
 
-> **Status:** `0.1` scaffold. Export + normalize + SSL (Certificate) generator are functional. HTTP / DNS / Transaction / Browser generators are stubbed with TODOs. See [Roadmap](#roadmap).
+> **Status:** `0.1` scaffold. Export + normalize + HTTP (UrlMonitor + ApiCheck) + SSL (Certificate) generators are functional. DNS / Transaction / Browser generators are stubbed with TODOs. See [Roadmap](#roadmap).
 
 ## Quick Start
 
@@ -55,8 +55,8 @@ Uptrends ships 18 monitor types. Each row is the authoritative mapping to the be
 
 | Uptrends type | Checkly target | Status | Notes |
 |---|---|---|---|
-| `Http` / `Https` | **UrlMonitor** when no custom headers / body / content assertions, else **ApiCheck** | ⏳ Stub (routes to ApiCheck) | Smart routing follow-up. URL, method, headers, body, basic auth, `LoadTimeLimit1` → `maxResponseTime`. |
-| `HttpCustom` | **ApiCheck** | ⏳ Stub | Same shape as Http; template parameters flagged in the migration report. |
+| `Http` / `Https` | **UrlMonitor** when GET with no custom headers / body / basic auth / match patterns, else **ApiCheck** | ✅ Implemented (step 04) | Routing lives in `src/shared/http-routing.ts`. Both paths carry `Url`, `IpVersion` → `ipFamily`, `LoadTimeLimit1`/`LoadTimeLimit2` → `degraded`/`maxResponseTime`, `ExpectedHttpStatusCode` → status assertion (default 200). ApiCheck additionally carries `HttpMethod`, `RequestHeaders`, `RequestBody` + inferred `bodyType`, `UserName`/`Password` → `basicAuth`. `TlsVersion` has no direct equivalent and is dropped with a warning. |
+| `HttpCustom` | **ApiCheck** | ✅ Implemented (step 04) | Same mapping as Http; `MatchPatterns` / `PatternMatches` / similar response-content assertions become `AssertionBuilder.textBody().contains(...)`. |
 | `Certificate` | **SslMonitor** | ✅ Implemented (step 04b) | `CertificateExpirationWarningDays` → `sslConfig.alertDaysBeforeExpiry` + hard `daysUntilExpiry > N` assertion. `CertificateName`, `CertificateIssuerName`, `CertificateFingerprint` (SHA256) → matching `SslAssertionBuilder.certificate(...)` assertions. |
 | `Dns` | **DnsMonitor** | ⏳ Stub (step 04c) | `DnsQuery` → `query`, `DnsServer` → `nameServer`, `DnsExpectedResult` → `textAnswer().contains(...)`. Defaults to `recordType: 'A'`. |
 | `Transaction` | **BrowserCheck** + Playwright spec | 🚧 Planned | Uptrends transaction steps → Playwright. |
@@ -101,7 +101,7 @@ Unsupported monitors (Smtp, Pop3, Imap, MsSql, MySql, Sftp) land in `exports/ski
 01 export           Uptrends API → exports/monitors.json + checkpoints.json + ...
 02 convert:api      exports/monitors.json → exports/normalized-monitors.json
 03 filter-transaction  splits normalized monitors into single-request / transaction / browser partitions
-04  http            single-request-monitors.json → __checks__/api/{public,private}/*.check.ts  [stub]
+04  http            single-request-monitors.json → __checks__/{url,api}/{public,private}/*.check.ts  ✅
 04b ssl             normalized Certificate monitors → __checks__/ssl/{public,private}/*.check.ts  ✅
 04c dns             normalized Dns monitors → __checks__/dns/{public,private}/*.check.ts  [stub]
 ```
@@ -115,25 +115,27 @@ src/
 ├── 01-initial-uptrends-export.ts        # Uptrends API → JSON files
 ├── 02-convert-uptrends-api-to-json.ts   # Normalize + split locations
 ├── 03-filter-transaction-from-api-json.ts
-├── 04-generate-api-check-constructs-from-json.ts   # stub
+├── 04-generate-api-check-constructs-from-json.ts   # fully implemented (UrlMonitor + ApiCheck)
 ├── 04b-generate-ssl-monitor-constructs.ts          # fully implemented
 ├── 04c-generate-dns-monitor-constructs.ts          # stub
 └── shared/
     ├── types.ts            # UptrendsMonitor + NormalizedMonitor shapes
     ├── output-config.ts    # account-name + output-root resolution
     ├── uptrends-client.ts  # fetch-based REST v4 client
+    ├── http-routing.ts     # step 04 routing predicate (UrlMonitor vs ApiCheck)
     └── utils.ts            # convertFrequency, uniqueLogicalId, escapeString, ...
 ```
 
 ## Roadmap
 
-1. **HTTP ApiCheck generator (04)** — URL + method + headers + body, `LoadTimeLimit1` → `maxResponseTime`, basic auth
-2. **DNS generator (04c)** — mirrors the Datadog 04c pattern
-3. **Transaction / MultiStepApi** — Uptrends' JSON step format → Playwright spec + MultiStepCheck
-4. **Browser (RealBrowserCheck / FullPageCheck)** — screenshot script, performance budget
-5. **Alert channel + operator mapping** — Uptrends operators → Checkly alert channels
-6. **Migration report (step 12 equivalent)** — markdown summary + mapping CSV with `migration_check_id:<guid>` traceability tags
-7. **Tool-test suite** — fixtures per monitor type, generation tests, parity assertions
+1. **DNS generator (04c)** — mirrors the Datadog 04c pattern
+2. **Ping / ICMP generator (04d)** — Uptrends `Ping` → `IcmpMonitor`
+3. **WebserviceHttp / WebserviceHttps (SOAP) generator (04e)** — ApiCheck with the XML body and `Content-Type: text/xml`
+4. **Transaction / MultiStepApi** — Uptrends' JSON step format → Playwright spec + MultiStepCheck
+5. **Browser (RealBrowserCheck / FullPageCheck)** — screenshot script, performance budget
+6. **Alert channel + operator mapping** — Uptrends operators → Checkly alert channels
+7. **Migration report (step 12 equivalent)** — markdown summary + mapping CSV with `migration_check_id:<guid>` traceability tags
+8. **Tool-test suite** — fixtures per monitor type, generation tests, parity assertions
 
 ## Related
 
