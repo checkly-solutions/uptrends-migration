@@ -21,6 +21,8 @@ export type SupportedMonitorType =
   | 'Certificate'
   | 'Dns'
   | 'Ping'
+  | 'WebserviceHttp'
+  | 'WebserviceHttps'
   | 'Transaction'
   | 'MultiStepApi'
   | 'RealBrowserCheck'
