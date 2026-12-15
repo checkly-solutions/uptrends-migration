@@ -68,6 +68,7 @@ export interface UptrendsMonitor {
   DnsServer?: string | null;
   DnsTestValue?: string | null;
   DnsExpectedResult?: string | null;
+  DnsLookupType?: string | null;
 
   // Thresholds
   LoadTimeLimit1?: number | null;
