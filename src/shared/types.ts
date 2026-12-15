@@ -20,6 +20,9 @@ export type SupportedMonitorType =
   | 'HttpCustom'
   | 'Certificate'
   | 'Dns'
+  | 'Ping'
+  | 'WebserviceHttp'
+  | 'WebserviceHttps'
   | 'Transaction'
   | 'MultiStepApi'
   | 'RealBrowserCheck'
@@ -68,6 +71,11 @@ export interface UptrendsMonitor {
   DnsServer?: string | null;
   DnsTestValue?: string | null;
   DnsExpectedResult?: string | null;
+  DnsLookupType?: string | null;
+
+  // Ping / TCP-style target fields (Uptrends uses NetworkAddress here, but
+  // some tenant payloads duplicate the value into Url; both are checked).
+  NetworkAddress?: string | null;
 
   // Thresholds
   LoadTimeLimit1?: number | null;
@@ -122,6 +130,71 @@ export interface MonitorExportFile {
   host: string;
   count: number;
   monitors: UptrendsMonitor[];
+}
+
+/* ---------- alerting shapes ---------- */
+
+/**
+ * Minimal shape of an Uptrends Operator (an individual notification target).
+ * The real payload carries many more fields; the migrator only reads the
+ * ones that map to a Checkly alert channel.
+ */
+export interface UptrendsOperator {
+  OperatorGuid: string;
+  Name?: string;
+  FirstName?: string;
+  LastName?: string;
+  Email?: string | null;
+  MobilePhone?: string | null;
+  SmsCountryCode?: string | null;
+  [extraKey: string]: unknown;
+}
+
+/** Minimal shape of an Uptrends OperatorGroup (a bag of operators + integrations). */
+export interface UptrendsOperatorGroup {
+  OperatorGroupGuid: string;
+  Name?: string;
+  OperatorGuids?: string[];
+  IntegrationGuids?: string[];
+  [extraKey: string]: unknown;
+}
+
+/** Minimal shape of an Uptrends Integration (external hook: slack, pagerduty, ...). */
+export interface UptrendsIntegration {
+  IntegrationGuid: string;
+  Name?: string;
+  IntegrationType?: string;
+  Url?: string | null;
+  [extraKey: string]: unknown;
+}
+
+/** One generated Checkly alert channel (consumed by step 09). */
+export interface AlertChannelSpec {
+  varName: string;
+  logicalId: string;
+  kind: 'email' | 'sms' | 'slack' | 'pagerduty' | 'opsgenie' | 'msteams' | 'webhook';
+  address?: string;
+  phoneNumber?: string;
+  url?: string;
+  /** Opaque source: operator guid for email/sms; integration guid otherwise. */
+  sourceGuid: string;
+  sourceName?: string;
+  /** Monitors that subscribe to this channel. */
+  monitorGuids: string[];
+  /** True when the migration couldn't infer the service type (needs operator review). */
+  placeholder: boolean;
+  /** Warnings surfaced while building the spec. */
+  warnings: string[];
+}
+
+export interface AlertPlan {
+  generatedAt: string;
+  channels: AlertChannelSpec[];
+  /** Per-monitor list of channel var names it should subscribe to. */
+  monitorSubscriptions: Array<{ guid: string; name: string; channelVars: string[] }>;
+  /** Operator groups that resolved to zero channels (warn in the report). */
+  unresolvedGroups: Array<{ guid: string; name: string; reason: string }>;
+  warnings: string[];
 }
 
 /** File shape written by step 02 and read by downstream generators. */

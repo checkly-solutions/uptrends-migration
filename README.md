@@ -2,7 +2,7 @@
 
 Automated migration of Uptrends synthetic monitors (Certificate, DNS, HTTP, HTTPS, HttpCustom, Transaction, MultiStepApi, RealBrowserCheck) into deployment-ready Checkly CLI TypeScript constructs. Modeled on the Datadog → Checkly migrator.
 
-> **Status:** `0.1` scaffold. Export + normalize + HTTP (UrlMonitor + ApiCheck) + SSL (Certificate) generators are functional. DNS / Transaction / Browser generators are stubbed with TODOs. See [Roadmap](#roadmap).
+> **Status:** `0.1` complete. Every supported Uptrends monitor type (HTTP, HTTPS, HttpCustom, Certificate, DNS, Ping, WebserviceHttp/Https, MultiStepApi, Transaction, RealBrowserCheck, FullPageCheck) has a generator, plus alert channels, migration report, and a tool-test suite. Transaction remains an operator-review scaffold because Uptrends' transaction DSL doesn't round-trip to Playwright.
 
 ## Quick Start
 
@@ -58,13 +58,13 @@ Uptrends ships 18 monitor types. Each row is the authoritative mapping to the be
 | `Http` / `Https` | **UrlMonitor** when GET with no custom headers / body / basic auth / match patterns, else **ApiCheck** | ✅ Implemented (step 04) | Routing lives in `src/shared/http-routing.ts`. Both paths carry `Url`, `IpVersion` → `ipFamily`, `LoadTimeLimit1`/`LoadTimeLimit2` → `degraded`/`maxResponseTime`, `ExpectedHttpStatusCode` → status assertion (default 200). ApiCheck additionally carries `HttpMethod`, `RequestHeaders`, `RequestBody` + inferred `bodyType`, `UserName`/`Password` → `basicAuth`. `TlsVersion` has no direct equivalent and is dropped with a warning. |
 | `HttpCustom` | **ApiCheck** | ✅ Implemented (step 04) | Same mapping as Http; `MatchPatterns` / `PatternMatches` / similar response-content assertions become `AssertionBuilder.textBody().contains(...)`. |
 | `Certificate` | **SslMonitor** | ✅ Implemented (step 04b) | `CertificateExpirationWarningDays` → `sslConfig.alertDaysBeforeExpiry` + hard `daysUntilExpiry > N` assertion. `CertificateName`, `CertificateIssuerName`, `CertificateFingerprint` (SHA256) → matching `SslAssertionBuilder.certificate(...)` assertions. |
-| `Dns` | **DnsMonitor** | ⏳ Stub (step 04c) | `DnsQuery` → `query`, `DnsServer` → `nameServer`, `DnsExpectedResult` → `textAnswer().contains(...)`. Defaults to `recordType: 'A'`. |
-| `Transaction` | **BrowserCheck** + Playwright spec | 🚧 Planned | Uptrends transaction steps → Playwright. |
-| `MultiStepApi` | **MultiStepCheck** | 🚧 Planned | Pure API multi-step scripts map to Checkly's native MultiStepCheck (no browser). |
-| `RealBrowserCheck` | **BrowserCheck** + Playwright spec | 🚧 Planned | Screenshot script + performance budget. |
-| `FullPageCheck` | **BrowserCheck** + Playwright spec | 🚧 Planned | Full-page load with Lighthouse-style metrics. |
-| `Ping` | **IcmpMonitor** | ⏳ Planned | Host + response-time threshold map 1:1. |
-| `WebserviceHttp` / `WebserviceHttps` | **ApiCheck** | 🚧 Planned | SOAP is HTTP POST with an XML body. Carry the XML body + `Content-Type: text/xml` header through unchanged; assertions on response body (also XML) work normally. |
+| `Dns` | **DnsMonitor** | ✅ Implemented (step 04c) | `DnsQuery` → `request.query`, `DnsServer` → `request.nameServer`, `DnsExpectedResult` → `DnsAssertionBuilder.textAnswer().contains(...)`, `DnsLookupType` → `request.recordType` (A / AAAA / CNAME / MX / NS / PTR / SOA / SRV / TXT; unrecognized values default to A with a warning). `LoadTimeLimit1` / `LoadTimeLimit2` → `degraded` / `maxResponseTime`. |
+| `Transaction` | **BrowserCheck** + Playwright spec scaffold | ⚠️ Scaffold (step 04g) | Uptrends' transaction DSL doesn't round-trip to Playwright, so the generator emits a BrowserCheck wired to a spec stub that preserves the raw source steps as a comment and starts with `page.goto(<inferred start URL>)`. Checks come in with `activated: false` and a `manual-review` tag until the operator ports each step to real Playwright actions. |
+| `MultiStepApi` | **MultiStepCheck** | ✅ Implemented (step 04f) | Each `MsaSteps[]` entry becomes a `request.<method>(url, { headers, data })` call in a Playwright spec, followed by `expect(stepN.status()).toBe(<StepExpectedHttpStatusCode>)`. JSONPath variable captures don't round-trip and are flagged with `TODO` markers. |
+| `RealBrowserCheck` | **BrowserCheck** + Playwright spec | ✅ Implemented (step 04h) | `Url` → `page.goto(url)` + status-less-than-400 assertion. Extend with `page.locator(...)` or `expect(page).toHaveTitle(...)` as needed. |
+| `FullPageCheck` | **BrowserCheck** + Playwright spec | ✅ Implemented (step 04h) | `Url` → `page.goto(url, { waitUntil: "load" })` + `waitForLoadState("networkidle")` so Checkly's baseline capture matches Uptrends' "full page" semantics. `TODO` placeholder for Lighthouse / Web Vitals assertions when the source monitor enforced them. |
+| `Ping` | **IcmpMonitor** | ✅ Implemented (step 04d) | `NetworkAddress` (or `Url` fallback) → `request.hostname` (scheme / path stripped); `IpVersion` → `ipFamily`. `LoadTimeLimit1` / `LoadTimeLimit2` → `degraded` / `maxResponseTime`. |
+| `WebserviceHttp` / `WebserviceHttps` | **ApiCheck** | ✅ Implemented (step 04e) | SOAP endpoint migrated as an ApiCheck. `Url` → `request.url`, `HttpMethod` (default POST) → `request.method`, `RequestBody` (XML envelope) → `request.body` with `bodyType: "RAW"`, `RequestHeaders` merged with a `Content-Type: text/xml; charset=utf-8` default when the source didn't set one, `MatchPatterns` → `textBody().contains(...)` assertions on the XML response. |
 | `Smtp` / `Pop3` / `Imap` | ❌ No Checkly equivalent | Documented | Checkly has no mail-protocol monitor construct. Listed in the migration report with the original Uptrends config preserved. |
 | `MsSql` / `MySql` | ❌ No Checkly equivalent | Documented | Checkly has no database query monitor construct. |
 | `Sftp` | ❌ No Checkly equivalent | Documented | Checkly has no SFTP monitor construct. |
@@ -103,7 +103,14 @@ Unsupported monitors (Smtp, Pop3, Imap, MsSql, MySql, Sftp) land in `exports/ski
 03 filter-transaction  splits normalized monitors into single-request / transaction / browser partitions
 04  http            single-request-monitors.json → __checks__/{url,api}/{public,private}/*.check.ts  ✅
 04b ssl             normalized Certificate monitors → __checks__/ssl/{public,private}/*.check.ts  ✅
-04c dns             normalized Dns monitors → __checks__/dns/{public,private}/*.check.ts  [stub]
+04c dns             normalized Dns monitors → __checks__/dns/{public,private}/*.check.ts  ✅
+04d icmp            normalized Ping monitors → __checks__/icmp/{public,private}/*.check.ts  ✅
+04e soap            normalized WebserviceHttp(s) monitors → __checks__/soap/{public,private}/*.check.ts  ✅
+04f multistep       normalized MultiStepApi monitors → __checks__/multistep/{public,private}/*.check.ts + spec.ts  ✅
+04g transaction     normalized Transaction monitors → __checks__/browser/{public,private}/*.check.ts + spec.ts  ⚠️ scaffold
+04h realbrowser     normalized RealBrowserCheck / FullPageCheck monitors → __checks__/browser/{public,private}/*.check.ts + spec.ts  ✅
+09  alerts          operators + operator-groups + integrations → default_resources/alertChannels.ts + alert-channel-mapping.json  ✅
+10  report          normalized + skipped monitors → migration-report.md + .json + migration-mapping.csv  ✅
 ```
 
 Every step is idempotent — once an earlier step's JSON exists in `exports/`, a later step can be rerun on its own.
@@ -117,25 +124,32 @@ src/
 ├── 03-filter-transaction-from-api-json.ts
 ├── 04-generate-api-check-constructs-from-json.ts   # fully implemented (UrlMonitor + ApiCheck)
 ├── 04b-generate-ssl-monitor-constructs.ts          # fully implemented
-├── 04c-generate-dns-monitor-constructs.ts          # stub
+├── 04c-generate-dns-monitor-constructs.ts          # fully implemented
+├── 04d-generate-icmp-monitor-constructs.ts         # fully implemented
+├── 04e-generate-webservice-api-check-constructs-from-json.ts  # fully implemented
+├── 04f-generate-multistep-check-constructs-from-json.ts       # fully implemented
+├── 04g-generate-transaction-browser-check-constructs-from-json.ts  # scaffold
+├── 04h-generate-real-browser-check-constructs-from-json.ts         # fully implemented
+├── 09-generate-alert-channels.ts                                    # fully implemented
+├── 10-generate-migration-report.ts                                  # fully implemented
 └── shared/
     ├── types.ts            # UptrendsMonitor + NormalizedMonitor shapes
     ├── output-config.ts    # account-name + output-root resolution
     ├── uptrends-client.ts  # fetch-based REST v4 client
     ├── http-routing.ts     # step 04 routing predicate (UrlMonitor vs ApiCheck)
     └── utils.ts            # convertFrequency, uniqueLogicalId, escapeString, ...
+
+tool-tests/                                                          # node:test suite (npm run test:tool)
+├── fixtures/sample-monitors.ts                                      # synthetic NormalizedMonitor fixtures
+├── routing/http-routing.test.ts                                     # shouldBeUrlMonitor predicate
+├── generation/*.test.ts                                             # per-generator structural assertions
+└── report/migration-report.test.ts                                  # checklyTypeFor lock-step
 ```
 
 ## Roadmap
 
-1. **DNS generator (04c)** — mirrors the Datadog 04c pattern
-2. **Ping / ICMP generator (04d)** — Uptrends `Ping` → `IcmpMonitor`
-3. **WebserviceHttp / WebserviceHttps (SOAP) generator (04e)** — ApiCheck with the XML body and `Content-Type: text/xml`
-4. **Transaction / MultiStepApi** — Uptrends' JSON step format → Playwright spec + MultiStepCheck
-5. **Browser (RealBrowserCheck / FullPageCheck)** — screenshot script, performance budget
-6. **Alert channel + operator mapping** — Uptrends operators → Checkly alert channels
-7. **Migration report (step 12 equivalent)** — markdown summary + mapping CSV with `migration_check_id:<guid>` traceability tags
-8. **Tool-test suite** — fixtures per monitor type, generation tests, parity assertions
+- **Per-monitor channel wiring in the generators** — step 09 writes `alert-channel-mapping.json` with per-monitor channel subscriptions, but the generators don't yet thread that per-check list into each `.check.ts`. Today `withAlertChannels: true` (standalone-project mode) subscribes every check to the full `alertChannels` array; refining it per-monitor is a follow-up.
+- **End-to-end validation** against a real Uptrends account across every monitor type.
 
 ## Related
 

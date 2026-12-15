@@ -32,9 +32,12 @@ const KNOWN_CHECKLY_TYPES: ReadonlySet<string> = new Set([
 /** What this migrator currently produces. */
 const UPTRENDS_MIGRATOR_PRODUCES: ReadonlySet<string> = new Set([
   'SslMonitor', // Certificate (step 04b)
-  'UrlMonitor', // Http/Https (bare GET, no headers/body/auth/match patterns)
-  'ApiCheck',   // Http/Https/HttpCustom (everything else)
-  // Planned (stubs today): DnsMonitor, MultiStepCheck, BrowserCheck, IcmpMonitor
+  'UrlMonitor',  // Http/Https (bare GET, no headers/body/auth/match patterns)
+  'ApiCheck',    // Http/Https/HttpCustom + WebserviceHttp/Https (SOAP)
+  'DnsMonitor',     // Dns (step 04c)
+  'IcmpMonitor',    // Ping (step 04d)
+  'MultiStepCheck', // MultiStepApi (step 04f)
+  'BrowserCheck',   // Transaction (step 04g; FullPageCheck / RealBrowserCheck pending)
 ]);
 
 export interface CheckTypeAuditResult {
