@@ -109,6 +109,7 @@ Unsupported monitors (Smtp, Pop3, Imap, MsSql, MySql, Sftp) land in `exports/ski
 04f multistep       normalized MultiStepApi monitors → __checks__/multistep/{public,private}/*.check.ts + spec.ts  ✅
 04g transaction     normalized Transaction monitors → __checks__/browser/{public,private}/*.check.ts + spec.ts  ⚠️ scaffold
 04h realbrowser     normalized RealBrowserCheck / FullPageCheck monitors → __checks__/browser/{public,private}/*.check.ts + spec.ts  ✅
+10  report          normalized + skipped monitors → migration-report.md + .json + migration-mapping.csv  ✅
 ```
 
 Every step is idempotent — once an earlier step's JSON exists in `exports/`, a later step can be rerun on its own.
@@ -128,6 +129,7 @@ src/
 ├── 04f-generate-multistep-check-constructs-from-json.ts       # fully implemented
 ├── 04g-generate-transaction-browser-check-constructs-from-json.ts  # scaffold
 ├── 04h-generate-real-browser-check-constructs-from-json.ts         # fully implemented
+├── 10-generate-migration-report.ts                                  # fully implemented
 └── shared/
     ├── types.ts            # UptrendsMonitor + NormalizedMonitor shapes
     ├── output-config.ts    # account-name + output-root resolution
@@ -139,8 +141,7 @@ src/
 ## Roadmap
 
 1. **Alert channel + operator mapping** — Uptrends operators → Checkly alert channels
-2. **Migration report (step 12 equivalent)** — markdown summary + mapping CSV with `migration_check_id:<guid>` traceability tags
-3. **Tool-test suite** — fixtures per monitor type, generation tests, parity assertions
+2. **Tool-test suite** — fixtures per monitor type, generation tests, parity assertions
 
 ## Related
 
