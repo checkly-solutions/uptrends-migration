@@ -63,7 +63,7 @@ Uptrends ships 18 monitor types. Each row is the authoritative mapping to the be
 | `MultiStepApi` | **MultiStepCheck** | 🚧 Planned | Pure API multi-step scripts map to Checkly's native MultiStepCheck (no browser). |
 | `RealBrowserCheck` | **BrowserCheck** + Playwright spec | 🚧 Planned | Screenshot script + performance budget. |
 | `FullPageCheck` | **BrowserCheck** + Playwright spec | 🚧 Planned | Full-page load with Lighthouse-style metrics. |
-| `Ping` | **IcmpMonitor** | ⏳ Planned | Host + response-time threshold map 1:1. |
+| `Ping` | **IcmpMonitor** | ✅ Implemented (step 04d) | `NetworkAddress` (or `Url` fallback) → `request.hostname` (scheme / path stripped); `IpVersion` → `ipFamily`. `LoadTimeLimit1` / `LoadTimeLimit2` → `degraded` / `maxResponseTime`. |
 | `WebserviceHttp` / `WebserviceHttps` | **ApiCheck** | 🚧 Planned | SOAP is HTTP POST with an XML body. Carry the XML body + `Content-Type: text/xml` header through unchanged; assertions on response body (also XML) work normally. |
 | `Smtp` / `Pop3` / `Imap` | ❌ No Checkly equivalent | Documented | Checkly has no mail-protocol monitor construct. Listed in the migration report with the original Uptrends config preserved. |
 | `MsSql` / `MySql` | ❌ No Checkly equivalent | Documented | Checkly has no database query monitor construct. |
@@ -104,6 +104,7 @@ Unsupported monitors (Smtp, Pop3, Imap, MsSql, MySql, Sftp) land in `exports/ski
 04  http            single-request-monitors.json → __checks__/{url,api}/{public,private}/*.check.ts  ✅
 04b ssl             normalized Certificate monitors → __checks__/ssl/{public,private}/*.check.ts  ✅
 04c dns             normalized Dns monitors → __checks__/dns/{public,private}/*.check.ts  ✅
+04d icmp            normalized Ping monitors → __checks__/icmp/{public,private}/*.check.ts  ✅
 ```
 
 Every step is idempotent — once an earlier step's JSON exists in `exports/`, a later step can be rerun on its own.
@@ -118,6 +119,7 @@ src/
 ├── 04-generate-api-check-constructs-from-json.ts   # fully implemented (UrlMonitor + ApiCheck)
 ├── 04b-generate-ssl-monitor-constructs.ts          # fully implemented
 ├── 04c-generate-dns-monitor-constructs.ts          # fully implemented
+├── 04d-generate-icmp-monitor-constructs.ts         # fully implemented
 └── shared/
     ├── types.ts            # UptrendsMonitor + NormalizedMonitor shapes
     ├── output-config.ts    # account-name + output-root resolution
@@ -128,13 +130,12 @@ src/
 
 ## Roadmap
 
-1. **Ping / ICMP generator (04d)** — Uptrends `Ping` → `IcmpMonitor`
-3. **WebserviceHttp / WebserviceHttps (SOAP) generator (04e)** — ApiCheck with the XML body and `Content-Type: text/xml`
-4. **Transaction / MultiStepApi** — Uptrends' JSON step format → Playwright spec + MultiStepCheck
-5. **Browser (RealBrowserCheck / FullPageCheck)** — screenshot script, performance budget
-6. **Alert channel + operator mapping** — Uptrends operators → Checkly alert channels
-7. **Migration report (step 12 equivalent)** — markdown summary + mapping CSV with `migration_check_id:<guid>` traceability tags
-8. **Tool-test suite** — fixtures per monitor type, generation tests, parity assertions
+1. **WebserviceHttp / WebserviceHttps (SOAP) generator (04e)** — ApiCheck with the XML body and `Content-Type: text/xml`
+2. **Transaction / MultiStepApi** — Uptrends' JSON step format → Playwright spec + MultiStepCheck
+3. **Browser (RealBrowserCheck / FullPageCheck)** — screenshot script, performance budget
+4. **Alert channel + operator mapping** — Uptrends operators → Checkly alert channels
+5. **Migration report (step 12 equivalent)** — markdown summary + mapping CSV with `migration_check_id:<guid>` traceability tags
+6. **Tool-test suite** — fixtures per monitor type, generation tests, parity assertions
 
 ## Related
 

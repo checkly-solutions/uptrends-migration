@@ -11,7 +11,8 @@
     "generate:http": "node --import jiti/register src/04-generate-api-check-constructs-from-json.ts",
     "generate:ssl": "node --import jiti/register src/04b-generate-ssl-monitor-constructs.ts",
     "generate:dns": "node --import jiti/register src/04c-generate-dns-monitor-constructs.ts",
-    "migrate:api": "npm run convert:api && npm run generate:http && npm run generate:ssl && npm run generate:dns",
+    "generate:icmp": "node --import jiti/register src/04d-generate-icmp-monitor-constructs.ts",
+    "migrate:api": "npm run convert:api && npm run generate:http && npm run generate:ssl && npm run generate:dns && npm run generate:icmp",
     "migrate:all": "npm run export && npm run filter-transaction && npm run migrate:api",
     "test:tool": "CHECKLY_ACCOUNT_NAME=tool-tests node --import jiti/register --test \"tool-tests/**/*.test.ts\""
   },
