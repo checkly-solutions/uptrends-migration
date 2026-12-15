@@ -26,7 +26,7 @@ npm run convert:api           # 02  normalize monitors + skip unsupported types
 npm run filter-transaction    # 03  partition single-request / transaction / browser
 npm run generate:http         # 04  HTTP → UrlMonitor (bare GET) or ApiCheck ✅
 npm run generate:ssl          # 04b Certificate → SslMonitor ✅
-npm run generate:dns          # 04c Dns → DnsMonitor (STUB)
+npm run generate:dns          # 04c Dns → DnsMonitor ✅
 ```
 
 ## Conventions that bite if missed
