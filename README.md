@@ -136,12 +136,17 @@ src/
     ├── uptrends-client.ts  # fetch-based REST v4 client
     ├── http-routing.ts     # step 04 routing predicate (UrlMonitor vs ApiCheck)
     └── utils.ts            # convertFrequency, uniqueLogicalId, escapeString, ...
+
+tool-tests/                                                          # node:test suite (npm run test:tool)
+├── fixtures/sample-monitors.ts                                      # synthetic NormalizedMonitor fixtures
+├── routing/http-routing.test.ts                                     # shouldBeUrlMonitor predicate
+├── generation/*.test.ts                                             # per-generator structural assertions
+└── report/migration-report.test.ts                                  # checklyTypeFor lock-step
 ```
 
 ## Roadmap
 
 1. **Alert channel + operator mapping** — Uptrends operators → Checkly alert channels
-2. **Tool-test suite** — fixtures per monitor type, generation tests, parity assertions
 
 ## Related
 
