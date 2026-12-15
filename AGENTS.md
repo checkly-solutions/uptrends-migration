@@ -29,6 +29,8 @@ npm run generate:ssl          # 04b Certificate → SslMonitor ✅
 npm run generate:dns          # 04c Dns → DnsMonitor ✅
 npm run generate:icmp         # 04d Ping → IcmpMonitor ✅
 npm run generate:soap         # 04e WebserviceHttp(s) → ApiCheck (SOAP) ✅
+npm run generate:multistep    # 04f MultiStepApi → MultiStepCheck ✅
+npm run generate:transaction  # 04g Transaction → BrowserCheck (scaffold) ⚠️
 ```
 
 ## Conventions that bite if missed
