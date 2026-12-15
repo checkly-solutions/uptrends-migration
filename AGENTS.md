@@ -31,6 +31,7 @@ npm run generate:icmp         # 04d Ping → IcmpMonitor ✅
 npm run generate:soap         # 04e WebserviceHttp(s) → ApiCheck (SOAP) ✅
 npm run generate:multistep    # 04f MultiStepApi → MultiStepCheck ✅
 npm run generate:transaction  # 04g Transaction → BrowserCheck (scaffold) ⚠️
+npm run generate:realbrowser  # 04h RealBrowserCheck / FullPageCheck → BrowserCheck ✅
 ```
 
 ## Conventions that bite if missed
