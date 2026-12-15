@@ -16,8 +16,9 @@
     "generate:multistep": "node --import jiti/register src/04f-generate-multistep-check-constructs-from-json.ts",
     "generate:transaction": "node --import jiti/register src/04g-generate-transaction-browser-check-constructs-from-json.ts",
     "generate:realbrowser": "node --import jiti/register src/04h-generate-real-browser-check-constructs-from-json.ts",
+    "generate:report": "node --import jiti/register src/10-generate-migration-report.ts",
     "migrate:api": "npm run convert:api && npm run generate:http && npm run generate:ssl && npm run generate:dns && npm run generate:icmp && npm run generate:soap && npm run generate:multistep && npm run generate:transaction && npm run generate:realbrowser",
-    "migrate:all": "npm run export && npm run filter-transaction && npm run migrate:api",
+    "migrate:all": "npm run export && npm run filter-transaction && npm run migrate:api && npm run generate:report",
     "test:tool": "CHECKLY_ACCOUNT_NAME=tool-tests node --import jiti/register --test \"tool-tests/**/*.test.ts\""
   },
   "keywords": [
