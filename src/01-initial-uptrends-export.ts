@@ -31,6 +31,8 @@ interface ExportSummary {
     checkpoints: number;
     monitorGroups: number;
     operators: number;
+    operatorGroups: number;
+    integrations: number;
   };
   filters: {
     monitorGuids?: string[];
@@ -116,6 +118,22 @@ async function main(): Promise<void> {
   await writeFile(path.join(exportsDir, 'operators.json'), JSON.stringify(operators, null, 2) + '\n');
   console.log(`  wrote ${operators.length} operator(s)`);
 
+  console.log('\nFetching operator groups...');
+  const operatorGroups = await client.listOperatorGroups();
+  await writeFile(
+    path.join(exportsDir, 'operator-groups.json'),
+    JSON.stringify(operatorGroups, null, 2) + '\n',
+  );
+  console.log(`  wrote ${operatorGroups.length} operator group(s)`);
+
+  console.log('\nFetching integrations (slack / pagerduty / webhooks)...');
+  const integrations = await client.listIntegrations();
+  await writeFile(
+    path.join(exportsDir, 'integrations.json'),
+    JSON.stringify(integrations, null, 2) + '\n',
+  );
+  console.log(`  wrote ${integrations.length} integration(s)`);
+
   const summary: ExportSummary = {
     exportedAt: new Date().toISOString(),
     host: 'https://api.uptrends.com/v4',
@@ -124,6 +142,8 @@ async function main(): Promise<void> {
       checkpoints: checkpoints.length,
       monitorGroups: groups.length,
       operators: operators.length,
+      operatorGroups: operatorGroups.length,
+      integrations: integrations.length,
     },
     filters: {
       monitorGuids: monitorFilter.length > 0 ? monitorFilter : undefined,

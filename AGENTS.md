@@ -32,6 +32,7 @@ npm run generate:soap         # 04e WebserviceHttp(s) → ApiCheck (SOAP) ✅
 npm run generate:multistep    # 04f MultiStepApi → MultiStepCheck ✅
 npm run generate:transaction  # 04g Transaction → BrowserCheck (scaffold) ⚠️
 npm run generate:realbrowser  # 04h RealBrowserCheck / FullPageCheck → BrowserCheck ✅
+npm run generate:alerts       # 09  operators + integrations → default_resources/alertChannels.ts ✅
 npm run generate:report       # 10  migration-report.md + .json + migration-mapping.csv ✅
 npm run test:tool             # node:test suite covering routing, every generator, and the report helper
 ```

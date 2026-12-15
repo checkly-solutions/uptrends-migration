@@ -118,6 +118,30 @@ export class UptrendsClient {
     return Array.isArray(obj.Data) ? obj.Data : [];
   }
 
+  async listOperatorGroups(): Promise<unknown[]> {
+    const raw = await this.get<unknown>('/OperatorGroup');
+    if (Array.isArray(raw)) return raw;
+    const obj = raw as { Data?: unknown[] };
+    return Array.isArray(obj.Data) ? obj.Data : [];
+  }
+
+  async listIntegrations(): Promise<unknown[]> {
+    // Integration endpoint shape varies by account tier. Some tenants expose
+    // it as /Integration, others as /IntegrationType. Fall back to an empty
+    // list so the pipeline doesn't fail when the account can't see it.
+    try {
+      const raw = await this.get<unknown>('/Integration');
+      if (Array.isArray(raw)) return raw;
+      const obj = raw as { Data?: unknown[] };
+      return Array.isArray(obj.Data) ? obj.Data : [];
+    } catch (err) {
+      if (err instanceof UptrendsAPIError && (err.statusCode === 404 || err.statusCode === 403)) {
+        return [];
+      }
+      throw err;
+    }
+  }
+
   private async throttle(): Promise<void> {
     const now = Date.now();
     const sinceLast = now - this.lastCallAt;
